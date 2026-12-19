@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limpia: libera espacio en tu Mac sin tocar tu trabajo</title>
+<meta name="description" content="Limpia es un limpiador de disco nativo y de código abierto para macOS. Mide todo el disco y solo borra para siempre lo que tus herramientas pueden volver a generar.">
+<link rel="canonical" href="https://enderdev01.github.io/limpia/">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#181a1b">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Limpia">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://enderdev01.github.io/limpia/">
+<meta property="og:title" content="Limpia: libera espacio en tu Mac sin tocar tu trabajo">
+<meta property="og:description" content="Limpiador de disco nativo y de código abierto para macOS. Solo borra para siempre lo que tus herramientas pueden volver a generar.">
+<meta property="og:image" content="https://enderdev01.github.io/limpia/images/banner.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Limpia, limpiador de disco para macOS, junto a su pantalla Inicio con el mapa del disco">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Limpia: libera espacio en tu Mac sin tocar tu trabajo">
+<meta name="twitter:description" content="Limpiador de disco nativo y de código abierto para macOS. Solo borra para siempre lo que tus herramientas pueden volver a generar.">
+<meta name="twitter:image" content="https://enderdev01.github.io/limpia/images/banner.png">
+<meta name="twitter:image:alt" content="Limpia, limpiador de disco para macOS, junto a su pantalla Inicio con el mapa del disco">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Limpia",
+  "description": "Limpiador de disco nativo y de código abierto para macOS. Solo borra para siempre lo que tus herramientas pueden volver a generar.",
+  "operatingSystem": "macOS 12 o posterior",
+  "applicationCategory": "UtilitiesApplication",
+  "inLanguage": "es",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://enderdev01.github.io/limpia/",
+  "downloadUrl": "https://github.com/enderdev01/limpia/releases/latest",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<style>
+:root {
+  --ground: #181a1b;
+  --raised: #202224;
+  --raised-2: #2b2c2e;
+  --ink: #e6e8eb;
+  --muted: #b3b6bb;
+  --line: rgb(255 255 255 / 0.086);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --accent: #a3c9ff;
+  --accent-hover: #c2dbff;
+  --on-accent: #002d68;
+  --hatch-fill: #3a424b;
+  --hatch-line: #8d99a6;
+  --solid: #338ced;
+  --selection: rgb(163 201 255 / 0.32);
+  --link-line: rgb(163 201 255 / 0.45);
+  --hover-fill: rgb(255 255 255 / 0.06);
+  --line-hover: rgb(255 255 255 / 0.24);
+  --inset-light: rgb(255 255 255 / 0.04);
+  --shadow-far: rgb(0 0 0 / 0.7);
+  --shadow-near: rgb(0 0 0 / 0.5);
+  --col-gap: clamp(32px, 4vw, 56px);
+
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --wrap: 1120px;
+  --gutter: clamp(20px, 5vw, 48px);
+  --section: clamp(88px, 11vw, 152px);
+  --r-shot: 12px;
+  --r-control: 8px;
+  --r-tag: 6px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --hatch: repeating-linear-gradient(135deg, var(--hatch-line) 0 1.5px, transparent 1.5px 5px) var(--hatch-fill);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+h1, h2, h3 { font-weight: 700; color: var(--ink); text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+p, li { text-wrap: pretty; }
+code { font-family: var(--mono); font-size: 0.88em; }
+::selection { background: var(--selection); color: var(--ink); }
+
+a { color: var(--accent); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: var(--link-line); transition: text-decoration-color 150ms ease, color 150ms ease; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.skip {
+  position: absolute; left: var(--gutter); top: 12px; z-index: 10;
+  padding: 12px 16px; border-radius: var(--r-control);
+  background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip:focus-visible { transform: none; }
+
+.wrap { width: min(100% - 2 * var(--gutter), var(--wrap)); margin-inline: auto; }
+
+/* Botones: el azul de acción de la app, con texto oscuro como su botón «Limpiar». */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  min-height: 48px; padding: 0 20px;
+  border-radius: var(--r-control); border: 1px solid transparent;
+  font: 600 1.0625rem/1 var(--sans); text-decoration: none; white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms var(--ease-out);
+}
+.button svg { width: 18px; height: 18px; flex: none; }
+.button:active { transform: scale(0.97); }
+.button-primary { background: var(--accent); color: var(--on-accent); }
+.button-primary:hover { background: var(--accent-hover); }
+.button-quiet { color: var(--ink); border-color: var(--line-strong); }
+.button-quiet:hover { background: var(--hover-fill); border-color: var(--line-hover); }
+.button-small { min-height: 44px; padding: 0 16px; font-size: 0.875rem; }
+
+/* Cabecera */
+.top { padding-block: 20px; }
+.top .wrap { display: flex; align-items: center; gap: 28px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 700; font-size: 1.25rem; text-decoration: none; letter-spacing: -0.01em; margin-right: auto; min-height: 44px; }
+.brand img { width: 30px; height: 30px; }
+.top nav ul { display: flex; gap: 24px; list-style: none; padding: 0; }
+.top nav a { color: var(--muted); text-decoration: none; font-size: 0.875rem; }
+.top nav a:hover { color: var(--ink); }
+@media (max-width: 860px) { .top nav { display: none; } }
+
+/* Portada */
+.hero { padding-block: clamp(32px, 5vw, 64px) var(--section); }
+.hero h1 { font-size: clamp(2.5rem, 1.2rem + 4.2vw, 4.5rem); line-height: 1.02; letter-spacing: -0.03em; max-width: 12.5em; }
+/* El texto a la izquierda y los botones a la derecha, para que la pantalla de la app suba. */
+.hero-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px var(--col-gap); align-items: end; margin-top: 28px; }
+.hero .lede { max-width: 44ch; font-size: 1.25rem; line-height: 1.5; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.fact { margin-top: 12px; font-size: 0.875rem; color: var(--muted); }
+.hero-shot { margin-top: clamp(40px, 5vw, 56px); }
+@media (max-width: 900px) { .hero-row { grid-template-columns: minmax(0, 1fr); } }
+
+.shot {
+  border-radius: var(--r-shot);
+  outline: 1px solid var(--line-strong); outline-offset: -1px;
+  box-shadow: 0 1px 0 var(--inset-light) inset, 0 32px 64px -24px var(--shadow-far), 0 12px 24px -12px var(--shadow-near);
+  background: var(--raised);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-shot { animation: rise 700ms var(--ease-out) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+}
+
+/* Secciones */
+.section { padding-block: 0 var(--section); }
+main h2 { font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem); line-height: 1.08; letter-spacing: -0.03em; }
+main h3 { font-size: 1.25rem; line-height: 1.3; letter-spacing: -0.01em; }
+.section p + p { margin-top: 16px; }
+.muted { color: var(--muted); }
+
+/* Columna estrecha a la izquierda y la pantalla a la derecha, como la propia app. */
+.split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--col-gap); align-items: start; }
+.split > .text { position: sticky; top: 32px; }
+.split + .split { margin-top: clamp(72px, 8vw, 112px); }
+.text > * + * { margin-top: 16px; }
+.text h2 + p { margin-top: 20px; }
+.text h2 + h3 { margin-top: 32px; }
+.text ul { padding-left: 1.1em; color: var(--muted); }
+.text li + li { margin-top: 8px; }
+.text li::marker { color: var(--hatch-line); }
+.text strong { color: var(--ink); font-weight: 600; }
+@media (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .split > .text { position: static; max-width: 60ch; }
+}
+
+.section-head { max-width: 46ch; margin-bottom: clamp(40px, 5vw, 64px); }
+.section-head p { margin-top: 20px; color: var(--muted); }
+
+/* La leyenda del mapa, igual que en la app. */
+.legend { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink); }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.swatch-go { background: var(--hatch); }
+.swatch-stays { background: var(--solid); }
+
+/* Seguridad */
+.band { background: var(--raised); color: var(--ink); border-block: 1px solid var(--line); padding-block: clamp(72px, 9vw, 128px); margin-bottom: var(--section); }
+.band .section-head { margin-bottom: clamp(40px, 5vw, 56px); }
+
+.proof { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.proof th { text-align: left; font-weight: 600; font-size: 0.875rem; color: var(--muted); padding: 0 16px 12px 0; }
+.proof td { padding: 16px 16px 16px 0; border-top: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+.proof td:first-child, .proof td:nth-child(2) { white-space: nowrap; }
+.proof td:last-child, .proof th:last-child { padding-right: 0; }
+.file { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 8px; border-radius: var(--r-tag); background: var(--raised-2); color: var(--ink); font: 500 0.875rem/1.3 var(--mono); }
+.proof .or { font-family: var(--sans); color: var(--muted); }
+.proof .cmd { color: var(--ink); font-family: var(--mono); font-size: 0.875rem; }
+.proof-note { margin-top: 20px; font-size: 0.875rem; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .proof, .proof tbody { display: block; }
+  .proof .file { overflow-wrap: anywhere; }
+  .proof thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .proof tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .proof td, .proof td:nth-child(2) { display: block; padding: 0; border: 0; white-space: normal; }
+  .proof td:nth-child(2)::before, .proof td:nth-child(3)::before { content: attr(data-label) " "; color: var(--muted); font-family: var(--sans); }
+  .proof td:first-child { white-space: nowrap; }
+}
+
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px var(--col-gap); margin-top: clamp(64px, 7vw, 96px); padding: 0; list-style: none; }
+.rules li { padding-top: 20px; border-top: 1px solid var(--line-strong); }
+.rules p { margin-top: 8px; color: var(--muted); }
+@media (max-width: 900px) { .rules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .rules { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+
+.locked { margin-top: clamp(56px, 6vw, 80px); }
+.locked h3 + p { margin-top: 8px; color: var(--muted); max-width: 60ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding: 0; list-style: none; }
+.chips li { padding: 8px 12px; border-radius: var(--r-tag); border: 1px solid var(--line-strong); font-size: 0.875rem; color: var(--ink); }
+.chips code { font-size: 0.875rem; }
+
+/* Privacidad */
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px var(--col-gap); padding: 0; list-style: none; }
+.trio li { padding-top: 20px; border-top: 1px solid var(--line-strong); }
+.trio p { margin-top: 8px; color: var(--muted); }
+@media (max-width: 900px) { .trio { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+
+/* Instalar */
+.install { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px var(--col-gap); align-items: start; }
+.steps { counter-reset: step; padding: 0; list-style: none; }
+.steps > li { counter-increment: step; position: relative; padding-left: 52px; }
+.steps > li + li { margin-top: 32px; }
+.steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: -2px;
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--line-strong); color: var(--ink); font-weight: 600; font-size: 0.875rem; font-variant-numeric: tabular-nums;
+}
+.steps p, .steps ul { margin-top: 8px; color: var(--muted); }
+.steps ul { padding-left: 1.1em; list-style: disc; }
+.steps ul li::marker { color: var(--hatch-line); }
+.steps ul li + li { margin-top: 8px; }
+.steps strong { color: var(--ink); font-weight: 600; }
+
+.get { padding: clamp(24px, 3vw, 32px); border-radius: var(--r-shot); background: var(--raised); border: 1px solid var(--line); }
+.get dl { margin: 16px 0 0; }
+.get dt { font-size: 0.875rem; color: var(--muted); }
+.get dd { margin: 2px 0 0; }
+.get dd + dt { margin-top: 12px; }
+.get .button { width: 100%; margin-top: 24px; }
+.get .small { margin-top: 16px; font-size: 0.875rem; color: var(--muted); }
+@media (max-width: 900px) { .install { grid-template-columns: minmax(0, 1fr); } }
+
+/* Pie */
+.foot { border-top: 1px solid var(--line); padding-block: 28px 48px; font-size: 0.875rem; color: var(--muted); }
+.foot .wrap { display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: flex-start; justify-content: space-between; }
+.foot .brand { font-size: 1.0625rem; margin: 0; }
+.foot .brand img { width: 24px; height: 24px; }
+.foot p { margin-top: 12px; }
+.foot ul { display: flex; flex-wrap: wrap; gap: 0 24px; padding: 0; list-style: none; }
+.foot ul a { display: inline-block; padding-block: 12px; }
+.foot a { color: var(--ink); text-decoration-color: var(--line-strong); }
+.foot a:hover { text-decoration-color: currentColor; }
+
+@media (max-width: 600px) {
+  .actions .button { flex: 1 1 100%; }
+  .top .long { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5v11m0 0-4.5-4.5M12 14.5l4.5-4.5M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Limpia, inicio"><img src="assets/favicon.svg" alt="" width="30" height="30">Limpia</a>
+    <nav aria-label="Secciones">
+      <ul>
+        <li><a href="#libera">Qué libera</a></li>
+        <li><a href="#seguridad">Seguridad</a></li>
+        <li><a href="#privacidad">Privacidad</a></li>
+        <li><a href="#instalar">Instalar</a></li>
+        <li><a href="https://github.com/enderdev01/limpia">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="button button-primary button-small" href="https://github.com/enderdev01/limpia/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Descargar<span class="long"> para Mac</span></span></a>
+  </div>
+</header>
+
+<main id="contenido">
+  <section class="hero" aria-labelledby="titulo">
+    <div class="wrap">
+      <h1 id="titulo">Libera espacio en tu&nbsp;Mac sin tocar tu trabajo</h1>
+      <div class="hero-row">
+        <div>
+          <p class="lede">Un limpiador de disco que solo borra para siempre lo que tus herramientas pueden volver a generar.</p>
+          <p class="fact">Gratis y de código abierto. Para macOS 12 o posterior en un Mac con Apple Silicon.</p>
+        </div>
+        <div class="actions">
+          <a class="button button-primary" href="https://github.com/enderdev01/limpia/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Descargar para Mac</a>
+          <a class="button button-quiet" href="https://github.com/enderdev01/limpia"><svg aria-hidden="true"><use href="#i-github"/></svg>Ver el código en GitHub</a>
+        </div>
+      </div>
+      <img class="shot hero-shot" src="images/inicio.png" srcset="assets/shots/inicio-700.webp 700w, assets/shots/inicio-1180.webp 1180w" sizes="(min-width: 1216px) 1120px, calc(100vw - 40px)" width="1180" height="780" fetchpriority="high"
+        alt="Pantalla Inicio de Limpia: tarjetas con el espacio libre del disco y lo que se puede limpiar en Desarrollo y en Basura, sobre un mapa de todo el disco donde las carpetas que se pueden volver a generar aparecen rayadas">
+    </div>
+  </section>
+
+  <section class="section" id="mapa" aria-labelledby="mapa-t">
+    <div class="wrap split">
+      <div class="text">
+        <h2 id="mapa-t">Mira en qué se va el espacio</h2>
+        <p class="muted">Inicio dibuja todo el disco como un mapa: cada bloque es una carpeta, del tamaño de lo que ocupa. En Explorar entras en cualquier carpeta y la ves ordenada por tamaño.</p>
+        <p class="legend"><span class="swatch swatch-go" aria-hidden="true"></span>Rayado: se puede volver a generar</p>
+        <p class="muted">Con clic derecho la abres, la muestras en el Finder, limpias lo que se vuelve a generar o la mandas a la Papelera.</p>
+      </div>
+      <img class="shot" src="images/explorar.png" srcset="assets/shots/explorar-700.webp 700w, assets/shots/explorar-1180.webp 1180w" sizes="(min-width: 1216px) 710px, (min-width: 901px) 62vw, calc(100vw - 40px)" width="1180" height="780" loading="lazy"
+        alt="Pantalla Explorar de Limpia con la carpeta DEV abierta: doce proyectos ordenados por tamaño junto a su mapa, donde carpetas como target, .venv, build y node_modules aparecen rayadas">
+    </div>
+  </section>
+
+  <section class="section" id="libera" aria-labelledby="libera-t">
+    <div class="wrap split">
+      <div class="text">
+        <h2 id="libera-t">Lo que libera</h2>
+        <h3>Desarrollo</h3>
+        <p class="muted">Lo que tus herramientas vuelven a crear solas. Cada fila dice cómo se recupera.</p>
+        <ul>
+          <li>Carpetas de compilación de proyectos sin tocar hace 2 meses, o 1 si lo prefieres: <code>node_modules</code>, <code>target</code>, <code>.next</code>, <code>Library</code> de Unity, <code>Pods</code>, <code>.venv</code> y más.</li>
+          <li>Cachés de npm, pnpm, Yarn, Cargo, Gradle, pip, Homebrew y DerivedData de Xcode.</li>
+          <li>Simuladores de iOS e imágenes de Docker que ningún contenedor usa.</li>
+        </ul>
+      </div>
+      <img class="shot" src="images/desarrollo.png" srcset="assets/shots/desarrollo-700.webp 700w, assets/shots/desarrollo-1180.webp 1180w" sizes="(min-width: 1216px) 710px, (min-width: 901px) 62vw, calc(100vw - 40px)" width="1180" height="780" loading="lazy"
+        alt="Pantalla Desarrollo de Limpia: carpetas de compilación agrupadas por herramienta, con lo que ocupa cada grupo y cuánto tiempo lleva cada proyecto sin tocar">
+    </div>
+    <div class="wrap split">
+      <div class="text">
+        <h3>Basura</h3>
+        <p class="muted">Copias temporales y restos. Tus documentos no se tocan.</p>
+        <ul>
+          <li>Cachés de apps, separadas por app. Las de Apple se saltan.</li>
+          <li>Registros que solo sirven para investigar fallos.</li>
+          <li>Instaladores <code>.dmg</code> y <code>.pkg</code> descargados, que van a la Papelera.</li>
+          <li>Cookies de navegadores y la Papelera, que nunca se marcan solas.</li>
+        </ul>
+        <p class="muted">Y en <strong>Recursos</strong> ves cuánta CPU y memoria usa cada app, y puedes cerrarla.</p>
+      </div>
+      <img class="shot" src="images/basura.png" srcset="assets/shots/basura-700.webp 700w, assets/shots/basura-1180.webp 1180w" sizes="(min-width: 1216px) 710px, (min-width: 901px) 62vw, calc(100vw - 40px)" width="1180" height="780" loading="lazy"
+        alt="Pantalla Basura de Limpia: cachés de apps separadas por app, registros e instaladores descargados, con lo que ocupa cada uno">
+    </div>
+  </section>
+
+  <section class="band" id="seguridad" aria-labelledby="seguridad-t">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="seguridad-t">Borrar para siempre necesita una prueba</h2>
+        <p>Una carpeta de compilación solo se ofrece si a su lado está el archivo que demuestra qué herramienta la creó. Una carpeta <code>target</code> sin un <code>Cargo.toml</code> o un <code>pom.xml</code> al lado no se toca.</p>
+      </div>
+
+      <table class="proof" role="table">
+        <thead role="rowgroup">
+          <tr role="row"><th role="columnheader" scope="col">Se borra</th><th role="columnheader" scope="col">Solo si a su lado está</th><th role="columnheader" scope="col">Vuelve con</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>node_modules</code></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>package.json</code></td><td role="cell" data-label="vuelve con"><code class="cmd">npm install</code></td></tr>
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>.next</code> <span class="or">y similares</span></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>package.json</code></td><td role="cell" data-label="vuelve con">la próxima compilación de la web</td></tr>
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>target</code></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>Cargo.toml</code> <span class="or">o</span> <code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>pom.xml</code></td><td role="cell" data-label="vuelve con"><code class="cmd">cargo build</code> o <code class="cmd">mvn package</code></td></tr>
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>Library</code> <span class="or">de Unity</span></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>ProjectSettings/ProjectVersion.txt</code></td><td role="cell" data-label="vuelve con">abrir el proyecto en Unity</td></tr>
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>Pods</code></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>Podfile.lock</code></td><td role="cell" data-label="vuelve con"><code class="cmd">pod install</code></td></tr>
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>.venv</code></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>requirements.txt</code> <span class="or">o</span> <code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>pyproject.toml</code></td><td role="cell" data-label="vuelve con"><code class="cmd">pip install</code></td></tr>
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>build</code> <span class="or">de Flutter</span></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>pubspec.yaml</code></td><td role="cell" data-label="vuelve con"><code class="cmd">flutter pub get</code></td></tr>
+          <tr role="row"><td role="cell"><code class="file"><span class="swatch swatch-go" aria-hidden="true"></span>vendor</code> <span class="or">de PHP</span></td><td role="cell" data-label="si a su lado está"><code class="file"><span class="swatch swatch-stays" aria-hidden="true"></span>composer.lock</code></td><td role="cell" data-label="vuelve con"><code class="cmd">composer install</code></td></tr>
+        </tbody>
+      </table>
+      <p class="proof-note">También .NET, Gradle, Godot y Unreal. Todas las reglas están en <a href="https://github.com/enderdev01/limpia/blob/main/src/rules.rs"><code>src/rules.rs</code></a>, y <a href="https://github.com/enderdev01/limpia/blob/main/src/clean.rs"><code>src/clean.rs</code></a> es el único archivo que borra algo.</p>
+
+      <ul class="rules">
+        <li><h3>Se comprueba dos veces</h3><p>Las mismas reglas vuelven a aplicarse justo antes de borrar. Si la carpeta cambió desde el análisis, no se borra y te pide volver a analizar.</p></li>
+        <li><h3>Nada en uso</h3><p>Si un programa abierto trabaja en un proyecto, ese proyecto no se marca. Las cachés de apps abiertas quedan bloqueadas hasta que las cierres.</p></li>
+        <li><h3>Nunca sigue enlaces</h3><p>Una ruta que pasa por un enlace simbólico no se borra para siempre. Si una carpeta contiene un enlace, solo se quita el enlace.</p></li>
+        <li><h3>Lo demás va a la Papelera</h3><p>Lo que no se puede volver a generar, como los instaladores o lo que mandas desde Explorar, va a la Papelera y puedes recuperarlo.</p></li>
+        <li><h3>Confirmas cada acción</h3><p>Antes de hacer nada, un diálogo dice cuánto se libera, qué se borra para siempre y qué va a la Papelera.</p></li>
+        <li><h3>Analizar no cambia nada</h3><p>Leer el disco no descarga archivos que solo están en iCloud, y los enlaces duros se cuentan una sola vez.</p></li>
+      </ul>
+
+      <div class="locked">
+        <h3>Lo que nunca se puede elegir</h3>
+        <p>Ni para borrar ni para mover a la Papelera.</p>
+        <ul class="chips">
+          <li>Tu carpeta personal</li>
+          <li>Archivos de macOS</li>
+          <li>Escritorio, Documentos y las demás carpetas estándar</li>
+          <li><code>~/.ssh</code></li>
+          <li><code>~/.gnupg</code></li>
+          <li><code>~/.aws</code></li>
+          <li><code>~/.kube</code></li>
+          <li>Llaveros</li>
+          <li>iCloud Drive</li>
+          <li>Mail y Mensajes</li>
+          <li>Calendarios</li>
+          <li>Preferencias</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="privacidad" aria-labelledby="privacidad-t">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="privacidad-t">Nada sale de tu Mac</h2>
+      </div>
+      <ul class="trio">
+        <li><h3>Sin código de red</h3><p>Sin analíticas, sin cuenta y sin buscar actualizaciones. Ninguna dependencia hace peticiones de red; puedes comprobarlo en <a href="https://github.com/enderdev01/limpia/blob/main/Cargo.toml"><code>Cargo.toml</code></a>.</p></li>
+        <li><h3>Un solo archivo propio</h3><p>Guarda el último análisis del disco (nombres de carpetas, tamaños y fechas) en su caché para abrir al instante. Puedes borrarlo sin problema.</p></li>
+        <li><h3>Programas a la vista</h3><p>Solo ejecuta <code>ps</code>, <code>defaults</code>, <code>xcrun simctl</code>, <code>docker</code> si lo tienes instalado y <code>open</code>. El README explica para qué sirve cada uno.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="instalar" aria-labelledby="instalar-t">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="instalar-t">Instalar Limpia</h2>
+      </div>
+      <div class="install">
+        <ol class="steps">
+          <li>
+            <h3>Descarga el DMG</h3>
+            <p>Abre <code>Limpia-X.Y.Z.dmg</code> y arrastra Limpia a Aplicaciones.</p>
+          </li>
+          <li>
+            <h3>Ábrela por primera vez</h3>
+            <p>Limpia tiene firma ad hoc y no está notarizada, así que macOS bloquea la primera apertura:</p>
+            <ul>
+              <li><strong>macOS 15 o posterior:</strong> intenta abrirla, ve a Ajustes del Sistema&nbsp;› Privacidad y seguridad, baja hasta Seguridad y pulsa «Abrir igualmente».</li>
+              <li><strong>macOS 12 a 14:</strong> haz clic derecho en Limpia dentro de Aplicaciones, elige «Abrir» y confirma.</li>
+            </ul>
+          </li>
+          <li>
+            <h3>Dale acceso al disco</h3>
+            <p>Limpia pide «Acceso total al disco» para poder medir todas las carpetas. Actívalo en el panel que abre y vuelve a abrir la app.</p>
+          </li>
+        </ol>
+        <div class="get">
+          <h3>Requisitos</h3>
+          <dl>
+            <dt>Sistema</dt><dd>macOS 12 o posterior</dd>
+            <dt>Mac</dt><dd>Apple Silicon. En un Mac con Intel, <a href="https://github.com/enderdev01/limpia/blob/main/README.es.md#compilar-desde-el-c%C3%B3digo">compila desde el código</a>.</dd>
+          </dl>
+          <a class="button button-primary" href="https://github.com/enderdev01/limpia/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Descargar la última versión</a>
+          <p class="small">Cada versión trae un archivo <code>.sha256</code>. Compáralo con <code>shasum -a 256</code> para comprobar la descarga.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="./" aria-label="Limpia, inicio"><img src="assets/favicon.svg" alt="" width="24" height="24" loading="lazy">Limpia</a>
+      <p>Código abierto, licencia MIT. Un proyecto de <a href="https://onilabs.site/">onilabs</a>.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/enderdev01/limpia">Código en GitHub</a></li>
+      <li><a href="https://github.com/enderdev01/limpia/releases">Versiones</a></li>
+      <li><a href="https://github.com/enderdev01/limpia/issues">Reportar un problema</a></li>
+      <li><a href="https://github.com/enderdev01/limpia/blob/main/LICENSE">Licencia MIT</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

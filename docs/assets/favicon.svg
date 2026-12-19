@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824">
+  <defs>
+    <clipPath id="shape"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <clipPath id="free"><rect x="594" y="540" width="266" height="320" rx="30"/></clipPath>
+  </defs>
+  <g clip-path="url(#shape)">
+    <rect x="100" y="100" width="824" height="824" fill="#1d2126"/>
+    <rect x="164" y="164" width="406" height="696" rx="30" fill="#338ced"/>
+    <rect x="594" y="164" width="266" height="206" rx="30" fill="#e76624"/>
+    <rect x="594" y="394" width="121" height="122" rx="24" fill="#00a888"/>
+    <rect x="739" y="394" width="121" height="122" rx="24" fill="#d28e05"/>
+    <rect x="594" y="540" width="266" height="320" rx="30" fill="#3a424b"/>
+    <g clip-path="url(#free)" stroke="#8d99a6" stroke-width="20">
+      <path d="M500 700 L760 440 M500 790 L850 440 M540 840 L900 480 M620 850 L900 570 M710 850 L900 660 M800 850 L900 750"/>
+    </g>
+  </g>
+</svg>

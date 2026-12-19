@@ -1,0 +1,14 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you have in mind?
+      description: "For a new kind of folder to clean, say which tool creates it, which file proves it, and how it comes back."

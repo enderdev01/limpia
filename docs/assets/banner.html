@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Limpia, imagen para compartir</title>
+<!-- Fuente de docs/images/banner.png (1280x640). Para regenerarla, desde docs/assets:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+       --force-device-scale-factor=1 --window-size=1280,640 --screenshot=../images/banner.png banner.html -->
+<style>
+  :root { --ground: #181a1b; --ink: #e6e8eb; --muted: #b3b6bb; --line: rgb(255 255 255 / 0.16); }
+  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; background: var(--ground); }
+  body { position: relative; font-family: system-ui, -apple-system, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .text { position: absolute; left: 72px; top: 0; bottom: 0; width: 440px; display: flex; flex-direction: column; justify-content: center; }
+  .name { display: flex; align-items: center; gap: 18px; font-size: 64px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+  .name img { width: 76px; height: 76px; }
+  h1 { margin: 36px 0 0; font-size: 40px; line-height: 1.12; letter-spacing: -0.025em; font-weight: 700; }
+  p { margin: 20px 0 0; font-size: 22px; line-height: 1.4; color: var(--muted); }
+  .shot { position: absolute; left: 576px; top: 96px; width: 860px; border-radius: 14px; outline: 1px solid var(--line); outline-offset: -1px;
+          box-shadow: 0 40px 80px -24px rgb(0 0 0 / 0.75), 0 12px 24px -12px rgb(0 0 0 / 0.5); }
+</style>
+</head>
+<body>
+  <div class="text">
+    <div class="name"><img src="favicon.svg" alt="">Limpia</div>
+    <h1>Libera espacio en tu Mac sin tocar tu trabajo</h1>
+    <p>Limpiador de disco nativo para macOS.<br>Código abierto, licencia MIT.</p>
+  </div>
+  <img class="shot" src="../images/inicio.png" alt="">
+</body>
+</html>

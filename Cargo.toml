@@ -1,0 +1,31 @@
+[package]
+name = "limpia"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Native macOS disk cleaner: see what fills your Mac and free what can be rebuilt."
+license = "MIT"
+repository = "https://github.com/enderdev01/limpia"
+homepage = "https://enderdev01.github.io/limpia/"
+publish = false
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
+libc = "0.2"
+memmap2 = "0.9"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSAccessibility", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSRunningApplication", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSError", "NSFileManager", "NSGeometry", "NSString", "NSURL"] }
+rayon = "1.12"
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
+tempfile = "3"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"

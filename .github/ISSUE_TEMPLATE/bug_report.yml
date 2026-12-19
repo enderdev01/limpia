@@ -1,0 +1,24 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: {label: Limpia version, placeholder: 2.0.0}
+    validations: {required: true}
+  - type: input
+    id: macos
+    attributes: {label: macOS version and Mac model, placeholder: "macOS 15.2, MacBook Air M2"}
+    validations: {required: true}
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Screen
+      options: [Inicio, Explorar, Desarrollo, Basura, Recursos, First launch or permissions, Other]
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: "Steps to reproduce, what you expected, what you saw. If something was deleted or moved that should not have been, describe the folder layout. Do not paste paths that include your user name."
+    validations: {required: true}

@@ -1,0 +1,10 @@
+/target/
+/build/
+.DS_Store
+*.dmg
+*.dmg.sha256
+# Capturas de LIMPIA_SHOTS (CONTRIBUTING.md).
+/shots/
+# Estado local de Claude Code: no se publica.
+.claude/settings.local.json
+.claude/scheduled_tasks.lock

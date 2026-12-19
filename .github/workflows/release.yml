@@ -1,0 +1,39 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    name: release
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Falla antes de compilar si el tag no es v + la versión de Cargo.toml o faltan las notas.
+      - name: Check version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          v=$(awk -F'"' '/^version = /{print $2; exit}' Cargo.toml)
+          if [ "$TAG" != "v$v" ]; then
+            echo "error: el tag $TAG no coincide con la versión de Cargo.toml ($v)" >&2
+            exit 1
+          fi
+          test -f "docs/release-$v.md" || { echo "error: faltan las notas docs/release-$v.md" >&2; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - run: scripts/release.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          V: ${{ steps.version.outputs.version }}
+        run: >-
+          gh release create "$TAG" "build/Limpia-$V.dmg" "build/Limpia-$V.dmg.sha256"
+          --title "Limpia $V" --notes-file "docs/release-$V.md" --verify-tag
