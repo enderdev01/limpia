@@ -1,6 +1,6 @@
 [package]
 name = "limpia"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 rust-version = "1.95"
 description = "Native macOS disk cleaner: see what fills your Mac and free what can be rebuilt."
