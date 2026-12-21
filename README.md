@@ -126,7 +126,7 @@ Projects are searched only in the visible folders of your home folder, never ins
 
 **You confirm every action.** Before anything happens, a dialog says how much will be freed, what is deleted for good, what goes to the Trash, and what else changes (signed out of sites, simulators reset, Trash emptied).
 
-**Scanning changes nothing.** Reading the disk never downloads files that are only in iCloud, and files with several hard links are counted once.
+**Scanning changes nothing.** Reading the disk never downloads files that are only in iCloud, and files with several hard links and APFS clones are counted once.
 
 ## Privacy
 

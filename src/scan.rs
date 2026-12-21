@@ -12,9 +12,11 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 
 /// Por debajo de esto no se guarda el detalle: se vuelve a leer al entrar, que es instantáneo.
 const KEEP_BYTES: u64 = 1_000_000;
-const FORMAT: &[u8] = b"limpia-1";
+const FORMAT: &[u8] = b"limpia-2";
 /// Falta en el crate `libc`; valor de <sys/attr.h>.
 const ATTR_CMN_ERROR: u32 = 0x2000_0000;
+/// Falta en el crate `libc`; valor de <sys/stat.h>.
+const EF_MAY_SHARE_BLOCKS: u64 = 1;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Node {
@@ -66,8 +68,14 @@ pub struct Progress {
     pub files: AtomicU64,
     pub denied: AtomicU64,
     pub cancel: AtomicBool,
-    /// Archivos con varios nombres (enlaces duros): se cuentan una sola vez.
-    links: Mutex<HashSet<u64>>,
+    /// Enlaces duros y clones de APFS: ocupan el disco una vez, así que se cuentan una sola vez.
+    shared: Mutex<HashSet<Shared>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Shared {
+    Link(u64),
+    Clone(u64),
 }
 
 pub fn scan(root: &Path, progress: &Progress) -> Node {
@@ -117,7 +125,7 @@ fn folder(path: &Path, progress: &Progress, inside_artifact: bool, keep: u64) ->
             }
             continue;
         }
-        let repeated = entry.links > 1 && !progress.links.lock().unwrap().insert(entry.id);
+        let repeated = entry.shared.is_some_and(|key| !progress.shared.lock().unwrap().insert(key));
         let bytes = if repeated { 0 } else { entry.bytes };
         node.bytes += bytes;
         node.files += 1;
@@ -163,8 +171,7 @@ struct Entry {
     mounted: bool,
     bytes: u64,
     modified: u32,
-    links: u32,
-    id: u64,
+    shared: Option<Shared>,
 }
 
 fn list(path: &Path) -> Option<Vec<Entry>> {
@@ -189,13 +196,22 @@ fn list(path: &Path) -> Option<Vec<Entry>> {
         volattr: 0,
         dirattr: libc::ATTR_DIR_MOUNTSTATUS,
         fileattr: libc::ATTR_FILE_LINKCOUNT | libc::ATTR_FILE_ALLOCSIZE,
-        forkattr: 0,
+        // Con FSOPT_ATTR_CMN_EXTENDED este campo pide atributos ATTR_CMNEXT_*.
+        forkattr: libc::ATTR_CMNEXT_CLONEID | libc::ATTR_CMNEXT_EXT_FLAGS,
     };
     let mut buffer = vec![0u8; 64 * 1024];
     let mut entries = Vec::new();
     loop {
         // SAFETY: el núcleo escribe como mucho `buffer.len()` bytes en `buffer`.
-        let count = unsafe { libc::getattrlistbulk(fd.as_raw_fd(), (&raw mut wanted).cast(), buffer.as_mut_ptr().cast(), buffer.len(), 0) };
+        let count = unsafe {
+            libc::getattrlistbulk(
+                fd.as_raw_fd(),
+                (&raw mut wanted).cast(),
+                buffer.as_mut_ptr().cast(),
+                buffer.len(),
+                libc::FSOPT_ATTR_CMN_EXTENDED as u64,
+            )
+        };
         if count < 0 {
             return None;
         }
@@ -215,9 +231,10 @@ fn list(path: &Path) -> Option<Vec<Entry>> {
 fn parse(record: &[u8]) -> Option<Entry> {
     let u32_at = |at: usize| Some(u32::from_ne_bytes(record.get(at..at + 4)?.try_into().ok()?));
     let u64_at = |at: usize| Some(u64::from_ne_bytes(record.get(at..at + 8)?.try_into().ok()?));
-    let (common, dir, file) = (u32_at(4)?, u32_at(12)?, u32_at(16)?);
+    let (common, dir, file, extended) = (u32_at(4)?, u32_at(12)?, u32_at(16)?, u32_at(20)?);
     let mut at = 24;
-    let mut entry = Entry { name: "".into(), is_dir: false, mounted: false, bytes: 0, modified: 0, links: 1, id: 0 };
+    let mut entry = Entry { name: "".into(), is_dir: false, mounted: false, bytes: 0, modified: 0, shared: None };
+    let mut id = 0;
 
     if common & ATTR_CMN_ERROR != 0 {
         at += 4;
@@ -237,7 +254,7 @@ fn parse(record: &[u8]) -> Option<Entry> {
         at += 16;
     }
     if common & libc::ATTR_CMN_FILEID != 0 {
-        entry.id = u64_at(at)?;
+        id = u64_at(at)?;
         at += 8;
     }
     if dir & libc::ATTR_DIR_MOUNTSTATUS != 0 {
@@ -245,11 +262,20 @@ fn parse(record: &[u8]) -> Option<Entry> {
         at += 4;
     }
     if file & libc::ATTR_FILE_LINKCOUNT != 0 {
-        entry.links = u32_at(at)?;
+        entry.shared = (u32_at(at)? > 1).then_some(Shared::Link(id));
         at += 4;
     }
     if file & libc::ATTR_FILE_ALLOCSIZE != 0 {
         entry.bytes = u64_at(at)?;
+        at += 8;
+    }
+    let mut clone = 0;
+    if extended & libc::ATTR_CMNEXT_CLONEID != 0 {
+        clone = u64_at(at)?;
+        at += 8;
+    }
+    if extended & libc::ATTR_CMNEXT_EXT_FLAGS != 0 && u64_at(at)? & EF_MAY_SHARE_BLOCKS != 0 && clone != 0 {
+        entry.shared = Some(Shared::Clone(clone));
     }
     (!entry.name.is_empty()).then_some(entry)
 }
@@ -375,6 +401,26 @@ mod tests {
         assert_eq!(node.bytes, expected);
         assert_eq!(node.files, 4);
         assert!(detail(&dir.path().join("a/b")).child("日本-🚀").is_some());
+    }
+
+    #[test]
+    fn cuenta_una_vez_los_clones() {
+        let dir = tempfile::tempdir().unwrap();
+        let original = dir.path().join("original");
+        fs::write(&original, vec![1u8; 3_000_000]).unwrap();
+        let alone = scan(dir.path(), &Progress::default()).bytes;
+        for name in ["clon", "otro"] {
+            let status = std::process::Command::new("/bin/cp").arg("-c").arg(&original).arg(dir.path().join(name)).status().unwrap();
+            assert!(status.success());
+        }
+        fs::hard_link(dir.path().join("clon"), dir.path().join("enlace")).unwrap();
+        // Mismo contenido, pero escrito aparte: ocupa su propio espacio.
+        fs::write(dir.path().join("aparte"), vec![1u8; 3_000_000]).unwrap();
+
+        let node = scan(dir.path(), &Progress::default());
+
+        assert_eq!(node.bytes, alone * 2);
+        assert_eq!(node.files, 5);
     }
 
     #[test]

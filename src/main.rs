@@ -19,6 +19,8 @@ fn main() -> eframe::Result {
             .with_inner_size([1180.0, 780.0])
             .with_min_inner_size([860.0, 560.0])
             .with_title("Limpia")
+            // Vacío a propósito: sin esto eframe pone su logo en el Dock en lugar del icono del .app.
+            .with_icon(eframe::egui::IconData::default())
             .with_fullsize_content_view(true)
             .with_titlebar_shown(false)
             .with_title_shown(false),
