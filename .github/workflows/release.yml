@@ -14,7 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      # Lee la caché que CI guarda en main: la de un tag no la puede leer otro tag.
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: limpia
+          save-if: false
       # Falla antes de compilar si el tag no es v + la versión de Cargo.toml o faltan las notas.
       - name: Check version
         id: version
