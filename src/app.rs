@@ -513,7 +513,8 @@ impl App {
                     ui.label(
                         RichText::new(if state.tree.is_some() { "Actualizando" } else { "Analizando" }).small().color(s.on_surface_variant),
                     );
-                    ui.ctx().request_repaint_after(Duration::from_millis(120));
+                    // Al actualizar solo se mueve la barra: no hace falta redibujar el mapa entero ocho veces por segundo.
+                    ui.ctx().request_repaint_after(Duration::from_millis(if state.tree.is_some() { 500 } else { 120 }));
                 }
                 None if !self.welcome => {
                     if widgets::text_button(ui, "Volver a analizar").clicked() {
@@ -775,8 +776,10 @@ impl App {
     }
 
     fn measure(&mut self, ctx: &Context) {
+        // Medir recorre todos los procesos: con otra app delante basta con hacerlo menos.
+        let steady = if ctx.input(|i| i.focused) { 2.0 } else { 5.0 };
         // La primera vuelta solo deja la base: la CPU de ahora sale de comparar con la siguiente, un instante después.
-        let wait = if self.usage.previous.as_ref().is_some_and(|_| self.usage.apps.iter().any(|a| a.cpu_now > 0.0)) { 2.0 } else { 0.6 };
+        let wait = if self.usage.previous.as_ref().is_some_and(|_| self.usage.apps.iter().any(|a| a.cpu_now > 0.0)) { steady } else { 0.6 };
         let due = self.usage.previous.as_ref().is_none_or(|p| p.at.elapsed().as_secs_f32() >= wait);
         if due && !self.usage.measuring {
             self.usage.measuring = true;
@@ -1011,7 +1014,10 @@ impl App {
                     ui.label(RichText::new(format!("No se pudo con {}:", notice.errors.len())).color(s.warning));
                     ScrollArea::vertical().max_height(90.0).show(ui, |ui| notice.errors.iter().for_each(|e| drop(ui.label(e))));
                 }
-                ui.ctx().request_repaint_after(Duration::from_secs(2));
+                // Con errores el aviso no se va solo: no hay nada que esperar.
+                if notice.errors.is_empty() {
+                    ui.ctx().request_repaint_after(Duration::from_secs(2));
+                }
                 if close.inner {
                     self.notice = None;
                 }
