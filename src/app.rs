@@ -1531,6 +1531,10 @@ fn item_row(
     if enabled && (toggle.clicked() || response.clicked()) {
         item.selected = !item.selected;
     }
+    // La casilla se queda para el teclado y VoiceOver; lo demás solo se dibuja si se ve.
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
 
     let mut left = rect.left() + 44.0;
     if icons {
@@ -1738,6 +1742,23 @@ mod tests {
 
         assert!(!home.join("DEV/tienda/node_modules").exists() && !home.join("DEV/panel/node_modules").exists());
         assert!(home.join("DEV/activo/node_modules").exists() && home.join("DEV/panel/src/index.ts").exists());
+    }
+
+    #[test]
+    fn las_filas_fuera_de_la_vista_no_se_dibujan() {
+        let (_dir, home) = sample();
+        let mut h = window(&home, true);
+        let mut group = h.state().findings.junk.iter().find(|g| g.title == "Cachés de apps").unwrap().clone();
+        let one = group.items[0].clone();
+        let numbered = |i| Item { title: format!("Caché {i}"), app: Some(home.join(format!("{i}.app"))), ..one.clone() };
+        group.items = (0..100).map(numbered).collect();
+        h.state_mut().findings.junk = vec![group];
+        h.get_by_label("Basura").click();
+        (0..20).for_each(|_| h.step());
+
+        // El icono se carga al dibujar la fila.
+        assert!((1..50).contains(&h.state().icons.len()), "{}", h.state().icons.len());
+        h.get_by_label_contains("Caché 99, ");
     }
 
     fn swipe(harness: &mut Harness<'_, App>, at: egui::Pos2, dx: f32) {
