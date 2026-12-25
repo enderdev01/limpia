@@ -210,8 +210,10 @@ impl App {
                 if let Some(running) = processes.take() {
                     known = running.join().ok();
                 }
-                let findings =
-                    known.as_ref().filter(|_| home.starts_with(&mount)).map(|processes| find::find(&tree, &mount, &home, real, processes));
+                let findings = known
+                    .as_ref()
+                    .filter(|_| home.starts_with(&mount))
+                    .map(|processes| find::find(&tree, &mount, &home, real, fresh, processes));
                 let _ = sender.send(Message::Scanned { mount: mount.clone(), tree, findings, denied, fresh });
                 ctx.request_repaint();
             };
