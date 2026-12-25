@@ -29,7 +29,7 @@ enum Screen {
 }
 
 enum Message {
-    Scanned { mount: PathBuf, tree: Node, findings: Option<Findings>, denied: u64, fresh: bool },
+    Scanned { mount: PathBuf, tree: Node, findings: Option<Findings>, denied: u64, at: Option<Instant> },
     Listed { path: PathBuf, rows: Vec<Node>, small: Option<Node> },
     Cleaning { done: usize, title: String },
     Cleaned { outcomes: Vec<(Item, Result<(), String>)>, freed: u64 },
@@ -58,6 +58,8 @@ struct DiskState {
     progress: Option<Arc<Progress>>,
     denied: u64,
     scanned: Option<Instant>,
+    /// Dónde se guarda su análisis. Solo el disco de arranque.
+    saved: Option<PathBuf>,
 }
 
 struct Explore {
@@ -151,7 +153,11 @@ impl App {
         let calm = Map::new(mac::reduced_motion());
         let explore =
             Explore { path: home.clone(), rows: None, small: None, hovered_row: None, map: calm, back: Vec::new(), forward: Vec::new() };
-        let state = |disk| DiskState { disk, tree: None, progress: None, denied: 0, scanned: None };
+        let saved = real.then(|| saved_scan(&home));
+        let state = |disk: Disk| {
+            let saved = saved.clone().filter(|_| disk.mount == Path::new("/"));
+            DiskState { disk, tree: None, progress: None, denied: 0, scanned: None, saved }
+        };
         let mut app = Self {
             home,
             real,
@@ -201,32 +207,43 @@ impl App {
         self.forgotten.clear();
         let (sender, ctx, home, real) = (self.sender.clone(), ctx.clone(), self.home.clone(), self.real);
         let (mount, first) = (state.disk.mount.clone(), state.tree.is_none());
+        let (saved, full_access) = (state.saved.clone(), self.full_access);
         std::thread::spawn(move || {
             // Se consulta mientras se mide el disco: con el sistema cargado tarda segundos.
             let processes = std::thread::spawn(mac::Processes::now);
             let mut processes = Some(processes);
             let mut known = None;
-            let mut send = |tree: Node, fresh: bool, denied: u64| {
+            let mut send = |tree: Node, at: Option<Instant>, denied: u64| {
                 if let Some(running) = processes.take() {
                     known = running.join().ok();
                 }
                 let findings = known
                     .as_ref()
                     .filter(|_| home.starts_with(&mount))
-                    .map(|processes| find::find(&tree, &mount, &home, real, fresh, processes));
-                let _ = sender.send(Message::Scanned { mount: mount.clone(), tree, findings, denied, fresh });
+                    .map(|processes| find::find(&tree, &mount, &home, real, at.is_some(), processes));
+                let _ = sender.send(Message::Scanned { mount: mount.clone(), tree, findings, denied, at });
                 ctx.request_repaint();
             };
-            let saved = (real && mount == Path::new("/")).then(|| saved_scan(&home));
-            if first && let Some(tree) = saved.as_deref().and_then(scan::load) {
-                send(tree, false, 0);
+            if first
+                && let Some(file) = &saved
+                && let Some(tree) = scan::load(file)
+            {
+                let at = scan::recent(file);
+                send(tree, at, 0);
+                if at.is_some() {
+                    return;
+                }
             }
             let tree = scan::scan(&mount, &progress);
             if let Some(file) = saved {
                 // Si no se puede guardar, solo se pierde la apertura instantánea.
                 let _ = scan::save(&tree, &file);
+                if !full_access {
+                    // Si dan el permiso y vuelven a abrir, hay que ver lo que antes no se podía leer.
+                    scan::expire(&file);
+                }
             }
-            send(tree, true, progress.denied.load(Relaxed));
+            send(tree, Some(Instant::now()), progress.denied.load(Relaxed));
         });
     }
 
@@ -300,6 +317,8 @@ impl App {
     }
 
     fn clean(&mut self, items: Vec<Item>, ctx: &Context) {
+        // Antes de borrar: aunque se cierre la app a medias, al abrirla se vuelve a medir.
+        self.disks.iter().filter_map(|d| d.saved.as_deref()).for_each(scan::expire);
         let stop = Arc::new(AtomicBool::new(false));
         self.work = Some(Work { done: 0, total: items.len(), title: String::new(), stop: stop.clone() });
         let (sender, ctx, home) = (self.sender.clone(), ctx.clone(), self.home.clone());
@@ -327,7 +346,7 @@ impl App {
     fn receive(&mut self, ctx: &Context) {
         while let Ok(message) = self.receiver.try_recv() {
             match message {
-                Message::Scanned { mount, tree, findings, denied, fresh } => self.scanned(&mount, tree, findings, denied, fresh, ctx),
+                Message::Scanned { mount, tree, findings, denied, at } => self.scanned(&mount, tree, findings, denied, at, ctx),
                 Message::Listed { path, rows, small } if path == self.explore.path => {
                     if small.is_some() {
                         self.explore.map.invalidate();
@@ -348,14 +367,21 @@ impl App {
         }
     }
 
-    fn scanned(&mut self, mount: &Path, mut tree: Node, findings: Option<Findings>, denied: u64, fresh: bool, ctx: &Context) {
+    /// Sin `at` es el árbol guardado, para mostrar algo mientras se vuelve a medir.
+    fn scanned(&mut self, mount: &Path, mut tree: Node, findings: Option<Findings>, denied: u64, at: Option<Instant>, ctx: &Context) {
         let Some(state) = self.disks.iter_mut().find(|d| d.disk.mount == mount) else { return };
         for path in self.forgotten.iter().filter(|p| !p.exists()) {
             path.strip_prefix(mount).ok().and_then(|relative| tree.remove(relative));
         }
         state.tree = Some(tree);
-        if fresh {
-            (state.progress, state.denied, state.scanned) = (None, denied, Some(Instant::now()));
+        if at.is_some() {
+            (state.progress, state.denied, state.scanned) = (None, denied, at);
+            // Se borró algo mientras se medía: lo recién guardado puede incluirlo todavía.
+            if let Some(file) = &state.saved
+                && (self.work.is_some() || !self.forgotten.is_empty())
+            {
+                scan::expire(file);
+            }
         }
         refresh_capacity(state);
         if let Some(mut new) = findings {
@@ -441,7 +467,7 @@ impl App {
         self.disks.retain(|state| connected.iter().any(|d| d.mount == state.disk.mount));
         for disk in connected {
             if !self.disks.iter().any(|state| state.disk.mount == disk.mount) {
-                self.disks.push(DiskState { disk, tree: None, progress: None, denied: 0, scanned: None });
+                self.disks.push(DiskState { disk, tree: None, progress: None, denied: 0, scanned: None, saved: None });
             }
         }
         self.current = self.disks.iter().position(|state| state.disk.mount == current).unwrap_or(0);
@@ -1820,6 +1846,41 @@ mod tests {
         h.get_by_label("Memoria").click();
         (0..10).for_each(|_| h.step());
         assert!(h.state().usage.sort == Sort::Memory);
+    }
+
+    #[test]
+    fn al_reabrir_pronto_vale_el_analisis_guardado_salvo_que_se_haya_limpiado() {
+        let (_dir, home) = sample();
+        let folder = tempfile::tempdir().unwrap();
+        let saved = folder.path().join("disco.bin");
+        let mut h = window(&home, true);
+        let ctx = h.ctx.clone();
+        let reopen = |h: &mut Harness<'_, App>| {
+            let app = h.state_mut();
+            (app.disks[0].tree, app.disks[0].saved) = (None, Some(saved.clone()));
+            app.scan(&ctx);
+            wait(h, |app| app.disks[0].progress.is_none());
+        };
+        let sees = |h: &Harness<'_, App>, name: &str| h.state().node(&home.join("DEV").join(name)).is_some();
+        reopen(&mut h);
+
+        file(&home, "DEV/nuevo/x", 5, 0);
+        reopen(&mut h);
+        assert!(!sees(&h, "nuevo"), "el análisis es reciente: no se vuelve a medir");
+
+        h.state_mut().clean(Vec::new(), &ctx);
+        wait(&mut h, |app| app.work.is_none());
+        reopen(&mut h);
+        assert!(sees(&h, "nuevo"), "después de limpiar se vuelve a medir");
+
+        // Un análisis hecho sin acceso total no vale cuando se da el permiso.
+        scan::expire(&saved);
+        h.state_mut().full_access = false;
+        reopen(&mut h);
+        file(&home, "DEV/otro/x", 5, 0);
+        h.state_mut().full_access = true;
+        reopen(&mut h);
+        assert!(sees(&h, "otro"));
     }
 
     #[test]

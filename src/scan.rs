@@ -9,10 +9,13 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Por debajo de esto no se guarda el detalle: se vuelve a leer al entrar, que es instantáneo.
 const KEEP_BYTES: u64 = 1_000_000;
 const FORMAT: &[u8] = b"limpia-2";
+/// Un análisis guardado hace menos que esto se da por bueno al abrir la app.
+const RECENT: Duration = Duration::from_secs(10 * 60);
 /// Falta en el crate `libc`; valor de <sys/attr.h>.
 const ATTR_CMN_ERROR: u32 = 0x2000_0000;
 /// Falta en el crate `libc`; valor de <sys/stat.h>.
@@ -322,6 +325,18 @@ pub fn load(file: &Path) -> Option<Node> {
     read(&mut std::fs::read(file).ok()?.strip_prefix(FORMAT)?)
 }
 
+/// Cuándo se hizo el análisis guardado, si todavía vale sin volver a medir.
+pub fn recent(file: &Path) -> Option<Instant> {
+    let age = std::fs::metadata(file).ok()?.modified().ok()?.elapsed().ok()?;
+    if age < RECENT { Instant::now().checked_sub(age) } else { None }
+}
+
+/// El análisis guardado sirve para abrir al instante, pero la próxima vez hay que volver a medir.
+pub fn expire(file: &Path) {
+    // Si no existe o no se puede escribir, no hay nada que invalidar.
+    let _ = std::fs::File::options().write(true).open(file).and_then(|f| f.set_modified(SystemTime::UNIX_EPOCH));
+}
+
 /// Evita que leer iCloud descargue archivos que solo están en la nube.
 pub fn never_download() {
     const IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES: i32 = 3;
@@ -444,6 +459,25 @@ mod tests {
         damaged.truncate(damaged.len() - 5);
         fs::write(&file, damaged).unwrap();
         assert_eq!(load(&file), None);
+    }
+
+    #[test]
+    fn un_analisis_guardado_caduca() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("disco.bin");
+        assert!(recent(&file).is_none());
+        save(&Node::default(), &file).unwrap();
+        let changed = |to: SystemTime| fs::File::options().write(true).open(&file).unwrap().set_modified(to).unwrap();
+
+        assert!(recent(&file).is_some());
+        changed(SystemTime::now() - RECENT);
+        assert!(recent(&file).is_none());
+        // Con el reloj atrasado después de guardar no se sabe la edad: se vuelve a medir.
+        changed(SystemTime::now() + RECENT);
+        assert!(recent(&file).is_none());
+        changed(SystemTime::now());
+        expire(&file);
+        assert!(recent(&file).is_none() && load(&file).is_some());
     }
 
     #[test]

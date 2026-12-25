@@ -30,7 +30,7 @@ Es una app nativa escrita en Rust que sigue tu apariencia clara u oscura y tu co
 
 ### Inicio
 
-Una tarjeta por disco (espacio libre y barra de uso), una tarjeta para **Desarrollo** y otra para **Basura** con lo que está listo para limpiar, y un mapa de todo el disco donde cada bloque es una carpeta, de tamaño proporcional a lo que ocupa. Se guarda el último análisis del disco de arranque, así que la app abre al instante mientras hace uno nuevo.
+Una tarjeta por disco (espacio libre y barra de uso), una tarjeta para **Desarrollo** y otra para **Basura** con lo que está listo para limpiar, y un mapa de todo el disco donde cada bloque es una carpeta, de tamaño proporcional a lo que ocupa. Se guarda el último análisis del disco de arranque, así que la app abre al instante mientras hace uno nuevo. Con acceso total al disco, uno de hace menos de 10 minutos se usa tal cual, salvo que hayas limpiado algo desde entonces; **Volver a analizar** siempre mide de nuevo.
 
 <p align="center">
   <img src="docs/images/inicio.png" alt="Pantalla Inicio: tarjetas de discos, totales para limpiar y un mapa del disco" width="100%">
