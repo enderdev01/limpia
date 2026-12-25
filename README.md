@@ -32,7 +32,7 @@ It is a native app written in Rust that follows your light or dark appearance an
 
 ### Inicio (Home)
 
-One card per disk (free space and a usage bar), one card each for **Desarrollo** and **Basura** with what is ready to clean, and a map of the whole disk where every block is a folder sized by what it takes. The last scan of the startup disk is kept, so the app opens instantly while a fresh scan runs.
+One card per disk (free space and a usage bar), one card each for **Desarrollo** and **Basura** with what is ready to clean, and a map of the whole disk where every block is a folder sized by what it takes. The last scan of the startup disk is kept, so the app opens instantly while a fresh scan runs. With full disk access, a scan less than 10 minutes old is used as is, unless you cleaned something since; **Volver a analizar** always measures again.
 
 <p align="center">
   <img src="docs/images/inicio.png" alt="The Inicio screen: disk cards, cleaning totals and a treemap of the disk" width="100%">
