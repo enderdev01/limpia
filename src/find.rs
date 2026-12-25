@@ -78,7 +78,8 @@ pub fn selected_bytes(groups: &[Group]) -> u64 {
     groups.iter().flat_map(|g| &g.items).filter(|i| i.selected).map(|i| i.bytes).sum()
 }
 
-pub fn find(tree: &Node, mount: &Path, home: &Path, real: bool, processes: &Processes) -> Findings {
+/// `fresh`: el árbol es de ahora y no el guardado. Solo entonces se pregunta a simctl y a Docker, que tardan segundos.
+pub fn find(tree: &Node, mount: &Path, home: &Path, real: bool, fresh: bool, processes: &Processes) -> Findings {
     let Some(home_node) = home.strip_prefix(mount).ok().and_then(|relative| tree.find(relative)) else {
         return Findings::default();
     };
@@ -86,7 +87,7 @@ pub fn find(tree: &Node, mount: &Path, home: &Path, real: bool, processes: &Proc
     let mut dev = search.projects();
     dev.sort_by_key(|g| std::cmp::Reverse(g.items.iter().map(|i| i.bytes).sum::<u64>()));
     dev.push(search.tool_caches());
-    if real {
+    if real && fresh {
         // Fuera de la carpeta de prueba estas órdenes tocarían los simuladores y el Docker de verdad.
         dev.push(search.simulators());
         dev.push(docker());
@@ -162,8 +163,8 @@ impl Search<'_> {
     }
 
     fn simulators(&self) -> Group {
-        let list = mac::run("/usr/bin/xcrun", &["simctl", "list", "devices"]).unwrap_or_default();
         let devices = self.node("Library/Developer/CoreSimulator/Devices");
+        let list = devices.and_then(|_| mac::run("/usr/bin/xcrun", &["simctl", "list", "devices"])).unwrap_or_default();
         let items = list.lines().filter_map(|line| {
             let (name, id, state) = simulator(line)?;
             let bytes = devices?.child(id)?.bytes;
@@ -403,7 +404,7 @@ mod tests {
 
     fn selected(home: &Path, idle_days: u32) -> Vec<String> {
         let tree = scan::scan(home, &Default::default());
-        let mut found = find(&tree, home, home, false, &Processes::now());
+        let mut found = find(&tree, home, home, false, true, &Processes::now());
         suggest(&mut found.dev, idle_days);
         let mut titles: Vec<_> = found.dev.iter().flat_map(|g| &g.items).filter(|i| i.selected).map(|i| i.title.clone()).collect();
         titles.sort();
@@ -454,7 +455,7 @@ mod tests {
         file(&home, "Library/Application Support/Otra/Default/Historial", 0);
 
         let tree = scan::scan(&home, &Default::default());
-        let found = find(&tree, &home, &home, false, &Processes::now());
+        let found = find(&tree, &home, &home, false, true, &Processes::now());
         let caches = &found.junk[0].items;
 
         assert_eq!(caches.iter().map(|i| i.title.as_str()).collect::<Vec<_>>().len(), 2);
