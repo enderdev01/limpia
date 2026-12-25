@@ -1,7 +1,7 @@
 # Agent instructions
 
 ## Commands
-- `cargo test`: unit and UI tests (egui_kittest, in `src/app.rs`). `LIMPIA_SHOTS=<existing dir>` saves each UI state as a PNG.
+- `cargo test`: unit and UI tests (egui_kittest, in `src/app.rs`). `LIMPIA_SHOTS=<existing dir>` with `--features shots` saves each UI state as a PNG.
 - `cargo clippy --all-targets -- -D warnings` and `cargo fmt`: lint and format.
 - `./build.sh [release|debug]`: builds `build/<config>/Limpia.app`, ad-hoc signed.
 - `LIMPIA_HOME=<fake home> cargo run`: debug builds only. Runs on a fake home folder and skips simulators, Docker and the Trash.

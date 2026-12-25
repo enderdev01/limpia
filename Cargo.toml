@@ -18,8 +18,12 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSError", "NSFileManager", "NSGeometry", "NSString", "NSURL"] }
 rayon = "1.12"
 
+[features]
+# Solo para LIMPIA_SHOTS: dibuja las capturas con wgpu.
+shots = ["egui_kittest/wgpu"]
+
 [dev-dependencies]
-egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
+egui_kittest = { version = "0.38", features = ["eframe"] }
 tempfile = "3"
 
 [profile.dev]

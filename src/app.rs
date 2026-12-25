@@ -1650,10 +1650,14 @@ mod tests {
         (0..40).for_each(|_| harness.step());
     }
 
-    /// Con `LIMPIA_SHOTS=carpeta` guarda cada estado como imagen para revisarlo a ojo.
+    /// Con `--features shots` y `LIMPIA_SHOTS=carpeta` guarda cada estado como imagen para revisarlo a ojo.
+    #[cfg_attr(not(feature = "shots"), allow(unused_variables))]
     fn shot(harness: &mut Harness<'_, App>, name: &str) {
         if let Some(folder) = std::env::var_os("LIMPIA_SHOTS") {
+            #[cfg(feature = "shots")]
             harness.render().unwrap().save(PathBuf::from(folder).join(format!("{name}.png"))).unwrap();
+            #[cfg(not(feature = "shots"))]
+            panic!("LIMPIA_SHOTS necesita --features shots");
         }
     }
 
@@ -2159,7 +2163,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "genera las capturas: LIMPIA_SHOTS=$PWD/docs/images cargo test capturas -- --ignored"]
+    #[ignore = "genera las capturas: LIMPIA_SHOTS=$PWD/docs/images cargo test --features shots capturas -- --ignored"]
     fn capturas_para_la_documentacion() {
         let (_dir, home) = demo();
         // La tarjeta mostraría el espacio del disco de quien genera las capturas.

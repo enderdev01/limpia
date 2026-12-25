@@ -16,7 +16,7 @@ cargo test                            # unit and UI tests
 Two variables help while you work:
 
 - `LIMPIA_HOME=/path/to/fake-home cargo run` runs a debug build on a fake home folder, so you can test cleaning without risking your own files. Release builds ignore it. In that mode simulators, Docker and the Trash are not touched.
-- `mkdir -p shots && LIMPIA_SHOTS="$PWD/shots" cargo test` saves every UI test state as a PNG, so you can check the screens by eye.
+- `mkdir -p shots && LIMPIA_SHOTS="$PWD/shots" cargo test --features shots` saves every UI test state as a PNG, so you can check the screens by eye.
 
 ## How changes get in
 
