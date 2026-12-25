@@ -3,6 +3,9 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
+    # Un solo PR al mes: cada uno compila todo en macOS.
+    groups: {all: {patterns: ["*"]}}
   - package-ecosystem: cargo
     directory: /
     schedule: {interval: monthly}
+    groups: {all: {patterns: ["*"]}}
