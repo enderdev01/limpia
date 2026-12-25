@@ -29,6 +29,9 @@ tempfile = "3"
 [profile.dev]
 debug = "line-tables-only"
 
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 # "thin" costaba 80 s de CPU por cada cambio y el binario pesa lo mismo.
 lto = false
