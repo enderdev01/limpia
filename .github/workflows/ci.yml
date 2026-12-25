@@ -4,9 +4,6 @@ on:
   pull_request:
 permissions:
   contents: read
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   # Un cambio solo de documentación omite build. GitHub da por aprobado un job omitido, así que el PR no se queda esperando.
   changes:
@@ -30,6 +27,10 @@ jobs:
     needs: changes
     # Si changes falla, se compila igual.
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    # Va aquí y separa por resultado: un cambio de documentación no debe cancelar la compilación del código anterior.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ needs.changes.outputs.code }}
+      cancel-in-progress: true
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
