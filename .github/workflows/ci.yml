@@ -8,8 +8,28 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Un cambio solo de documentación omite build. GitHub da por aprobado un job omitido, así que el PR no se queda esperando.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2}
+      - id: diff
+        env:
+          # En un push se compara todo lo subido, no solo el último commit.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: |
+          [ "$BASE" = 'HEAD^1' ] || git fetch -q --depth=1 origin "$BASE"
+          code=true
+          if git diff --quiet "$BASE" HEAD -- . ':!docs' ':!*.md' ':!LICENSE' ':!.github/ISSUE_TEMPLATE'; then code=false; fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
   build:
     name: build
+    needs: changes
+    # Si changes falla, se compila igual.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
