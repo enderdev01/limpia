@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: input
     id: version
-    attributes: {label: Limpia version, placeholder: 2.0.1}
+    attributes: {label: Limpia version, placeholder: 2.0.2}
     validations: {required: true}
   - type: input
     id: macos
